@@ -43,7 +43,7 @@ Always `apple-foundationmodel`. `GET /v1/models` returns exactly this one entry.
 
 ## Context window
 
-The on-device model's context window is finite (4096 tokens at time of writing). apfel exposes multiple context-trimming strategies; HA conversation history should either stay small or set an explicit `x_context_strategy` hint.
+The on-device model's context window (input and output together) depends on the Mac: 8192 tokens on macOS 27 with an M3 or newer chip and 12 GB+ memory (AFM 3 Core Advanced); 4096 tokens on every other Mac and on macOS 26. apfel reads it at runtime: `apfel --model-info`, or `context_window` in `GET /health` and `GET /v1/models`. apfel exposes multiple context-trimming strategies; HA conversation history should either stay small or set an explicit `x_context_strategy` hint.
 
 ## Health check pattern for HA
 

@@ -53,6 +53,9 @@ URL and sha256 before publishing.
 ## Requirements
 
 - **Platform:** macOS 26 Tahoe or newer, Apple Silicon (M1+) — inherited from apfel's requirements.
+  macOS 27 is recommended (Apple's newer AFM 3 on-device model).
+- **Context window:** 8192 tokens on macOS 27 with an M3 or newer chip and 12 GB+ memory; 4096 tokens
+  on every other Mac and on macOS 26. apfel reads it at runtime (`apfel --model-info`).
 - **Dependency:** [apfel](https://github.com/Arthur-Ficial/apfel) installed and runnable (`apfel --serve`).
 - **Runtime target:** Home Assistant instance (local or remote) capable of pointing at an OpenAI-compatible endpoint.
 

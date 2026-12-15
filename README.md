@@ -11,13 +11,24 @@ conversation backend for [Home Assistant](https://www.home-assistant.io/) via th
 
 ## Requirements
 
-- macOS 26 (Tahoe) or later on Apple Silicon (M1+).
+- macOS 26 (Tahoe) or later on Apple Silicon (M1+). macOS 27 is recommended as it ships Apple's
+  newer on-device model (AFM 3).
 - Apple Intelligence enabled in **System Settings → Apple Intelligence & Siri**.
 - [Home Assistant](https://www.home-assistant.io) able to reach this Mac on your LAN.
 
 The model runs fully on-device through Apple's
 [**FoundationModels**](https://developer.apple.com/documentation/foundationmodels) framework —
 no network calls leave your Mac, and there are no usage limits.
+
+The model's context window (prompt and answer together) depends on your Mac:
+
+| macOS | Mac                                   | Context window |
+|-------|---------------------------------------|----------------|
+| 27    | M3 or newer with 12 GB or more memory | 8192 tokens    |
+| 27    | Any other Apple Silicon Mac           | 4096 tokens    |
+| 26    | Any Apple Silicon Mac                 | 4096 tokens    |
+
+Run `apfel --model-info` to see the window on your Mac.
 
 > [!NOTE]
 > You can also use your Mac's on-device speech-to-text model as the STT stage of a Home Assistant voice pipeline.
@@ -62,7 +73,9 @@ brew services start apfel-home-assistant
    - Set **chat_model** to `apple-foundationmodel`.
    - Clear the default **Functions** field and enter `[]`.
    - Disable **Use Tools**.
-   - Adjust the Context Threshold to 4000.
+   - Set the **Context Threshold** to match your Mac's context window (see
+     [Requirements](#requirements)): `4000` for a 4096-token window, `8000` for an 8192-token
+     window.
    - Submit.
 
 > [!IMPORTANT]
