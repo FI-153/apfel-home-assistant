@@ -39,4 +39,6 @@ jobs:
           sed -e "s|{{URL}}|https://github.com/FI-153/apfel-home-assistant/releases/download/v0.0.0/apfel-home-assistant-0.0.0.tar.gz|" \
               -e "s|{{SHA256}}|0000000000000000000000000000000000000000000000000000000000000000|" \
               packaging/formula.rb.template > "${TAP_DIR}/Formula/apfel-home-assistant.rb"
+          # Homebrew 7 refuses to load formulae from taps it does not trust.
+          brew trust --tap fi-153/ci-audit
           brew audit --strict --formula fi-153/ci-audit/apfel-home-assistant

@@ -79,6 +79,8 @@ jobs:
           TAP_DIR="$(brew --repository)/Library/Taps/fi-153/homebrew-ci-audit"
           mkdir -p "${TAP_DIR}/Formula"
           cp apfel-home-assistant.rb "${TAP_DIR}/Formula/apfel-home-assistant.rb"
+          # Homebrew 7 refuses to load formulae from taps it does not trust.
+          brew trust --tap fi-153/ci-audit
           brew audit --strict --formula fi-153/ci-audit/apfel-home-assistant
 
       - name: Create GitHub release
