@@ -63,20 +63,95 @@ brew services start apfel-home-assistant
 
 2. **Point it at the local model.** On the integration card, click the gear icon and:
 
-   - Append this to the **Prompt Template** so general questions stay short and on-topic:
-
-     ```jinja
-     You will also be asked general knowledge questions which you will answer kindly and concisely.
-     Do not restate or appreciate what user says, rather make a quick inquiry.
-     Keep your answers below 100 tokens.
-     ```
    - Set **chat_model** to `apple-foundationmodel`.
-   - Clear the default **Functions** field and enter `[]`.
-   - Disable **Use Tools**.
    - Set the **Context Threshold** to match your Mac's context window (see
      [Requirements](#requirements)): `4000` for a 4096-token window, `8000` for an 8192-token
      window.
-   - Submit.
+
+3. **Choose a mode**, apply its settings in the same dialog, then click **Submit**:
+
+   - [Device control](#device-control-macos-27) (macOS 27 only): the assistant answers questions
+     and controls your devices, for example "turn off the kitchen light".
+   - [Chat only](#chat-only): the assistant answers questions but cannot control devices.
+
+### Device control (macOS 27)
+
+On macOS 27 the model can call Home Assistant services through the integration's tools.
+
+- Enable **Use Tools**.
+- In the **Prompt Template**, delete these two lines from the default template:
+
+  ```jinja
+  Do not execute service without user's confirmation.
+  Do not restate or appreciate what user says, rather make a quick inquiry.
+  ```
+
+  Then replace the **Functions** field with:
+
+  ```yaml
+  - spec:
+      name: execute_services
+      description: Use this function to execute service of devices in Home Assistant.
+      parameters:
+        type: object
+        properties:
+          list:
+            type: array
+            items:
+              type: object
+              properties:
+                domain:
+                  type: string
+                  description: The domain of the service
+                service:
+                  type: string
+                  description: The Home Assistant service to call, e.g. turn_on, turn_off, open_cover, close_cover, set_temperature
+                service_data:
+                  type: object
+                  description: The service data object to indicate what to control.
+                  additionalProperties: true
+                  properties:
+                    entity_id:
+                      type: string
+                      description: The entity_id retrieved from available devices. It must start with domain, followed by dot character.
+                    brightness_pct:
+                      type: integer
+                      description: Light brightness 0-100
+                    temperature:
+                      type: number
+                      description: Target temperature for climate entities
+                  required:
+                  - entity_id
+              required:
+              - domain
+              - service
+              - service_data
+    function:
+      type: native
+      name: execute_service
+  ```
+
+  Compared with the integration's default, this spec lists example service names and lets the
+  model send values such as brightness and temperature.
+
+### Chat only
+
+- In the **Prompt Template**, delete these two lines from the default template:
+
+  ```jinja
+  Do not execute service without user's confirmation.
+  Do not restate or appreciate what user says, rather make a quick inquiry.
+  ```
+
+  then append
+
+  ```jinja
+  You will also be asked general knowledge questions which you will answer kindly and concisely.
+  Do not restate or appreciate what user says, rather make a quick inquiry.
+  Keep your answers below 100 tokens.
+  ```
+- Clear the default **Functions** field and enter `[]`.
+- Disable **Use Tools**.
 
 > [!IMPORTANT]
 > The Mac and Home Assistant must be on the same LAN, or Home Assistant must otherwise
