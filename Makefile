@@ -9,7 +9,7 @@ TARBALL := $(DIST)/$(NAME)-$(VERSION).tar.gz
 help:
 	@echo "Targets:"
 	@echo "  help     Show this message (default)."
-	@echo "  test     Run test/smoke.sh against the working tree."
+	@echo "  test     Run test/smoke.sh and the page tests against the working tree."
 	@echo "  tarball  Build $(TARBALL) from HEAD."
 	@echo "  sha256   Print the sha256 of the tarball (builds it first)."
 	@echo "  clean    Remove $(DIST)/."
@@ -24,6 +24,7 @@ sha256: tarball
 
 test:
 	./test/smoke.sh
+	node --test test/*.test.mjs
 
 clean:
 	rm -rf $(DIST)

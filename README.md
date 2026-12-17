@@ -2,6 +2,7 @@
 
 On-device LLM for Home Assistant, powered by Apple Intelligence's foundation model.
 Every token stays on your Mac: no cloud, no API key to pay for, no model downloads, full privacy.
+The only exception is the optional web search, which sends search queries to DuckDuckGo.
 
 Homebrew wrapper around [apfel](https://github.com/Arthur-Ficial/apfel), pre-configured as a
 conversation backend for [Home Assistant](https://www.home-assistant.io/) via the
@@ -18,7 +19,7 @@ conversation backend for [Home Assistant](https://www.home-assistant.io/) via th
 
 The model runs fully on-device through Apple's
 [**FoundationModels**](https://developer.apple.com/documentation/foundationmodels) framework —
-no network calls leave your Mac, and there are no usage limits.
+no network calls leave your Mac (unless you turn on web search), and there are no usage limits.
 
 The model's context window (prompt and answer together) depends on your Mac:
 
@@ -40,122 +41,24 @@ Run `apfel --model-info` to see the window on your Mac.
 | <img width="300" alt="example1" src="https://github.com/user-attachments/assets/6ed35be2-ae14-4436-a214-38f3ff097514" /> | <img width="300" alt="example2" src="https://github.com/user-attachments/assets/11d4ae41-528d-451f-a95e-3170ab57ed8d" /> | <img width="300" alt="example3" src="https://github.com/user-attachments/assets/c037124e-b53a-48df-b9d5-a00db50cac06" /> |
 | <img width="300" alt="example4" src="https://github.com/user-attachments/assets/c3b77e4b-31fd-4371-ad0e-6a174efd1b31" /> | <img width="300" alt="example5" src="https://github.com/user-attachments/assets/a619d47a-1c3f-4ee7-bff6-9129512badbb" /> | <img width="300" alt="example5" src="https://github.com/user-attachments/assets/f17de49f-7018-4e3f-b111-d5531682ee1c" /> |
 
-## Install (Homebrew)
+## Set up
 
-```bash
-brew tap FI-153/tap
-brew install apfel-home-assistant
-apfel-home-assistant setup
-brew services start apfel-home-assistant
-```
+[![Configure your setup](https://img.shields.io/badge/Configure_your_setup-0071e3?style=for-the-badge)](https://fi-153.github.io/apfel-home-assistant/)
 
-> [!NOTE]
-> `setup` picks a free port, mints an API token, and prints the **Base URL**, **API Key**,
-> and **Model ID** to paste into Home Assistant. The server starts at login.
+Pick your Mac and a mode. The page gives you the install commands and everything to paste into
+Home Assistant's **Extended OpenAI Conversation** integration.
 
-## Connect to Home Assistant
+| Mode                    | What the assistant does                     | macOS       |
+|-------------------------|---------------------------------------------|-------------|
+| Chat only               | Answers questions                           | 26 or later |
+| Chat + search           | Answers questions and searches the web      | 26 or later |
+| Chat + control          | Answers questions and controls your devices | 27          |
+| Chat + control + search | Controls your devices and searches the web  | 27          |
 
-1. **Add the integration.** In Home Assistant, open **Settings → Devices & services →
-   Add integration → Extended OpenAI Conversation** and paste the values from `setup`:
-
-   - **Base URL** — `http://<your-mac-lan-ip>:<port>/v1`
-   - **API Key** — the token minted by `setup`
-
-2. **Point it at the local model.** On the integration card, click the gear icon and:
-
-   - Set **chat_model** to `apple-foundationmodel`.
-   - Set the **Context Threshold** to match your Mac's context window (see
-     [Requirements](#requirements)): `4000` for a 4096-token window, `8000` for an 8192-token
-     window.
-
-3. **Choose a mode**, apply its settings in the same dialog, then click **Submit**:
-
-   - [Device control](#device-control-macos-27) (macOS 27 only): the assistant answers questions
-     and controls your devices, for example "turn off the kitchen light".
-   - [Chat only](#chat-only): the assistant answers questions but cannot control devices.
-
-### Device control (macOS 27)
-
-On macOS 27 the model can call Home Assistant services through the integration's tools.
-
-- Enable **Use Tools**.
-- In the **Prompt Template**, delete these two lines from the default template:
-
-  ```jinja
-  Do not execute service without user's confirmation.
-  Do not restate or appreciate what user says, rather make a quick inquiry.
-  ```
-
-  Then replace the **Functions** field with:
-
-  ```yaml
-  - spec:
-      name: execute_services
-      description: Use this function to execute service of devices in Home Assistant.
-      parameters:
-        type: object
-        properties:
-          list:
-            type: array
-            items:
-              type: object
-              properties:
-                domain:
-                  type: string
-                  description: The domain of the service
-                service:
-                  type: string
-                  description: The Home Assistant service to call, e.g. turn_on, turn_off, open_cover, close_cover, set_temperature
-                service_data:
-                  type: object
-                  description: The service data object to indicate what to control.
-                  additionalProperties: true
-                  properties:
-                    entity_id:
-                      type: string
-                      description: The entity_id retrieved from available devices. It must start with domain, followed by dot character.
-                    brightness_pct:
-                      type: integer
-                      description: Light brightness 0-100
-                    temperature:
-                      type: number
-                      description: Target temperature for climate entities
-                  required:
-                  - entity_id
-              required:
-              - domain
-              - service
-              - service_data
-    function:
-      type: native
-      name: execute_service
-  ```
-
-  Compared with the integration's default, this spec lists example service names and lets the
-  model send values such as brightness and temperature.
-
-### Chat only
-
-- In the **Prompt Template**, delete these two lines from the default template:
-
-  ```jinja
-  Do not execute service without user's confirmation.
-  Do not restate or appreciate what user says, rather make a quick inquiry.
-  ```
-
-  then append
-
-  ```jinja
-  You will also be asked general knowledge questions which you will answer kindly and concisely.
-  Do not restate or appreciate what user says, rather make a quick inquiry.
-  Keep your answers below 100 tokens.
-  ```
-- Clear the default **Functions** field and enter `[]`.
-- Disable **Use Tools**.
-
-> [!IMPORTANT]
-> The Mac and Home Assistant must be on the same LAN, or Home Assistant must otherwise
-> be able to reach the Mac's IP on the chosen port.
+Web search is optional and off by default. It uses
+[apfel-mcp](https://github.com/Arthur-Ficial/apfel-mcp) (DuckDuckGo), which
+`apfel-home-assistant web-search on` installs. When it is on, search queries leave your Mac.
+It is not tested on Macs with a 4096-token window.
 
 ## Configuration
 
@@ -166,7 +69,11 @@ the CLI wraps the common operations:
 apfel-home-assistant show-config     # reprint the Home Assistant integration block
 apfel-home-assistant rotate-token    # mint a fresh API key
 apfel-home-assistant setup --force   # re-run setup, overwriting port + token
+apfel-home-assistant web-search on   # turn web search on (installs apfel-mcp if needed)
+apfel-home-assistant web-search off  # turn web search off
 ```
+
+`web-search on` and `web-search off` restart the service for you.
 
 After any manual edit:
 
@@ -186,6 +93,7 @@ Logs live at `$(brew --prefix)/var/log/apfel-home-assistant.log`.
 brew services stop apfel-home-assistant
 brew uninstall apfel-home-assistant
 rm "$(brew --prefix)/etc/apfel-home-assistant.conf"   # removes the config incl. the API token
+brew uninstall apfel-mcp                               # only if you turned on web search
 ```
 
 ## Built with AI

@@ -28,6 +28,9 @@ jobs:
       - name: Smoke test
         run: ./test/smoke.sh
 
+      - name: Page tests
+        run: node --test test/*.test.mjs
+
       - name: Audit formula template
         run: |
           set -euo pipefail
