@@ -41,6 +41,12 @@ class ApfelHomeAssistant < Formula
       Settings -> Devices & services -> Add integration.
 
       Details: apfel-home-assistant show-config
+
+      Optional web search:
+        apfel-home-assistant web-search on
+
+      Step-by-step setup for every mode:
+        https://fi-153.github.io/apfel-home-assistant/
     EOS
   end
 
