@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contextWindow, threshold, normalize, functionsYaml, buildSteps } from '../docs/app.js';
+import { MODES, contextWindow, threshold, normalize, functionsYaml, buildSteps } from '../docs/app.js';
 
 const mac = { macos: '27', chip: 'm3', memory: 'ge12' };
 const values = { ip: '10.0.0.5', port: '11435', token: 'abc' };
@@ -118,4 +118,49 @@ test('non-search modes tell how to turn web search off', () => {
 
 test('control-search warns about devices that web text could reach', () => {
   assert.match(textOf(step(steps('control-search'), 'functions')), /locks/);
+});
+
+test('search modes ask the search tool for 3 results', () => {
+  const ask = /When you use the search tool, always ask for 3 results\./;
+  assert.match(textOf(step(steps('chat-search'), 'prompt')), ask);
+  assert.doesNotMatch(textOf(step(steps('chat'), 'prompt')), ask);
+  assert.match(functionsYaml('control-search', values), ask);
+});
+
+test('a failed search suggests other words, not only the connection', () => {
+  const yaml = functionsYaml('control-search', values);
+  assert.match(yaml, /I couldn't get an answer from the web\. Try other words, or check the Mac's internet connection\./);
+  assert.doesNotMatch(yaml, /can't reach the web/);
+  for (const mode of ['chat-search', 'control-search']) {
+    assert.match(textOf(step(steps(mode), 'functions')), /Some sites block web search/);
+  }
+});
+
+test('Functions blocks avoid the YAML warning of the Home Assistant template field', () => {
+  // The words that ha-selector-template.ts warns about.
+  for (const mode of Object.keys(MODES)) {
+    for (const word of ['template:', 'sensor:', 'state:', 'trigger: template']) {
+      assert.ok(!functionsYaml(mode, values).includes(word), `${mode} contains ${word}`);
+    }
+  }
+});
+
+test('control modes swap in a device list with an area column', () => {
+  for (const mode of ['control', 'control-search']) {
+    const text = textOf(step(steps(mode), 'prompt'));
+    assert.match(text, /entity_id,name,state,area,aliases/);
+    assert.match(text, /area_name\(entity\.entity_id\) or ''/);
+  }
+  for (const mode of ['chat', 'chat-search']) {
+    assert.doesNotMatch(textOf(step(steps(mode), 'prompt')), /area_name/);
+  }
+});
+
+test('control-search warns while a Functions value is still a placeholder', () => {
+  const warn = /Fill in IP, port and token above first/;
+  for (const key of ['ip', 'port', 'token']) {
+    assert.match(textOf(step(steps('control-search', { [key]: '' }), 'functions')), warn);
+  }
+  assert.doesNotMatch(textOf(step(steps('control-search'), 'functions')), warn);
+  assert.doesNotMatch(textOf(step(steps('control', { ip: '' }), 'functions')), warn);
 });

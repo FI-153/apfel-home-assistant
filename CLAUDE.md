@@ -77,7 +77,7 @@ The wrapper is a thin layer between `brew services` and apfel:
 3. The launcher sources the conf, exports `APFEL_HOST` / `APFEL_PORT` / `APFEL_TOKEN`, and
    `exec`s `apfel --serve --permissive`, exposing the OpenAI-compatible endpoint on the configured
    host/port. When the conf has `WEB_SEARCH=1` and `apfel-mcp-search-and-fetch` is on `PATH`, it also
-   exports `APFEL_MCP` (that path) and `APFEL_MCP_TIMEOUT=30`. apfel then adds the search tool to every
+   exports `APFEL_MCP` (that path) and `APFEL_MCP_TIMEOUT=40`. apfel then adds the search tool to every
    request that carries no tools of its own, so web search is opt-in on the Mac, not in Home Assistant.
 4. Home Assistant talks to that endpoint through the **Extended OpenAI Conversation** integration
    (Base URL `http://<mac-ip>:<port>/v1`, the minted token as API key, model

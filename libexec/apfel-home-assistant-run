@@ -28,8 +28,8 @@ export APFEL_TOKEN="$TOKEN"
 if [[ "${WEB_SEARCH:-}" = 1 ]]; then
   if mcp="$(command -v apfel-mcp-search-and-fetch)"; then
     export APFEL_MCP="$mcp"
-    # apfel's 5 s default is too short for a search plus a page fetch.
-    export APFEL_MCP_TIMEOUT=30
+    # apfel's 5 s default is too short: the search tool fetches up to 3 pages, 10 s each.
+    export APFEL_MCP_TIMEOUT=40
   else
     echo "apfel-home-assistant: web search is on, but apfel-mcp is not installed. Starting without web search." >&2
     echo "Run: apfel-home-assistant web-search on" >&2

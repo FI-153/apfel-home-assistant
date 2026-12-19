@@ -161,7 +161,7 @@ cp "$TMP/conf.bak" "$APFEL_HA_CONF"
 echo "== launcher attaches web search when it is on"
 PATH="$TEST_PATH" "$LAUNCHER"
 [[ "$(mcp_of "$APFEL_STUB_OUT")" = "$MCP_STUB_DIR/apfel-mcp-search-and-fetch" ]] || fail "APFEL_MCP not set"
-[[ "$(mcp_timeout_of "$APFEL_STUB_OUT")" = 30 ]] || fail "APFEL_MCP_TIMEOUT not 30"
+[[ "$(mcp_timeout_of "$APFEL_STUB_OUT")" = 40 ]] || fail "APFEL_MCP_TIMEOUT not 40"
 
 echo "== launcher starts without web search when apfel-mcp is missing"
 rm "$MCP_STUB_DIR/apfel-mcp-search-and-fetch"

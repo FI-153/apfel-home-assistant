@@ -10,10 +10,11 @@ conversation backend for [Home Assistant](https://www.home-assistant.io/) via th
 > See [wyoming-apple-stt](https://github.com/FI-153/wyoming-apple-stt) to integrate it.
 
 ## Examples
-|   |   |   |
+
+| Chat | Web search | Device control |
 |:-:|:-:|:-:|
-| <img width="300" alt="example1" src="https://github.com/user-attachments/assets/6ed35be2-ae14-4436-a214-38f3ff097514" /> | <img width="300" alt="example2" src="https://github.com/user-attachments/assets/11d4ae41-528d-451f-a95e-3170ab57ed8d" /> | <img width="300" alt="example3" src="https://github.com/user-attachments/assets/c037124e-b53a-48df-b9d5-a00db50cac06" /> |
-| <img width="300" alt="example4" src="https://github.com/user-attachments/assets/c3b77e4b-31fd-4371-ad0e-6a174efd1b31" /> | <img width="300" alt="example5" src="https://github.com/user-attachments/assets/a619d47a-1c3f-4ee7-bff6-9129512badbb" /> | <img width="300" alt="example6" src="https://github.com/user-attachments/assets/f17de49f-7018-4e3f-b111-d5531682ee1c" /> |
+| <img width="300" alt="Chat: when did plastic become widespread in European homes" src="assets/examples/chat1.png" /> | <img width="300" alt="Web search: define a Christmas tree from Wikipedia" src="assets/examples/websearch1.png" /> | <img width="300" alt="Device control: turn on the living area lights" src="assets/examples/control1.png" /> |
+| <img width="300" alt="Chat: the capital of Moldova" src="assets/examples/chat2.png" /> | <img width="300" alt="Web search: the weather in Milan today" src="assets/examples/websearch2.png" /> | <img width="300" alt="Device control: the temperature in the house" src="assets/examples/control2.png" /> |
 
 ## Requirements
 
@@ -52,7 +53,7 @@ You can configure the server to work in one of these four modes:
 
 Web search is optional and off by default. It uses
 [apfel-mcp](https://github.com/Arthur-Ficial/apfel-mcp) (DuckDuckGo), which
-`apfel-home-assistant web-search on` installs.
+`apfel-home-assistant web-search on` installs. Some sites block web search.
 
 > [!NOTE]
 > When web search is on, search queries leave your Mac.
