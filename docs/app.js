@@ -46,6 +46,7 @@ const EXECUTE_SERVICES = `- spec:
     type: native
     name: execute_service`;
 
+// Quoted keys: the Home Assistant template field warns about any text that contains template:.
 const webSearch = (ip, port, token) => `- spec:
     name: web_search
     description: Search the web for current information, news, and facts.
@@ -64,11 +65,11 @@ const webSearch = (ip, port, token) => `- spec:
     headers:
       Authorization: Bearer ${token}
       Content-Type: application/json
-    payload_template: >-
-      {{ {"model": "apple-foundationmodel", "max_tokens": 150, "messages": [{"role": "system", "content": "Use the search tool to answer. If the search tool returns an error, reply with exactly SEARCH_FAILED and nothing else."}, {"role": "user", "content": query}]} | tojson }}
+    "payload_template": >-
+      {{ {"model": "apple-foundationmodel", "max_tokens": 150, "messages": [{"role": "system", "content": "Use the search tool to answer. When you use the search tool, always ask for 3 results. If the search tool returns an error, reply with exactly SEARCH_FAILED and nothing else."}, {"role": "user", "content": query}]} | tojson }}
     timeout: 60
-    value_template: >-
-      {% if value_json is defined and value_json.choices is defined %}{% set a = value_json.choices[0].message.content %}{{ "I can't reach the web right now. Check the Mac's internet connection, then try again." if "SEARCH_FAILED" in a else a }}{% else %}Web search is not working. Check the web_search function settings in Home Assistant.{% endif %}`;
+    "value_template": >-
+      {% if value_json is defined and value_json.choices is defined %}{% set a = value_json.choices[0].message.content %}{{ "I couldn't get an answer from the web. Try other words, or check the Mac's internet connection." if "SEARCH_FAILED" in a else a }}{% else %}Web search is not working. Check the web_search function settings in Home Assistant.{% endif %}`;
 
 const DELETE_LINES = `Do not execute service without user's confirmation.
 Do not restate or appreciate what user says, rather make a quick inquiry.`;
@@ -76,6 +77,8 @@ Do not restate or appreciate what user says, rather make a quick inquiry.`;
 const CHAT_LINES = `You will also be asked general knowledge questions which you will answer kindly and concisely.
 Do not restate or appreciate what user says, rather make a quick inquiry.
 Keep your answers below 100 tokens.`;
+
+const SEARCH_LINE = 'When you use the search tool, always ask for 3 results.';
 
 export const contextWindow = ({ macos, chip, memory }) =>
   macos === '27' && chip === 'm3' && memory === 'ge12' ? 8192 : 4096;
@@ -109,7 +112,7 @@ export function functionsYaml(mode, values) {
 }
 
 const SEARCH_NOTE =
-  'Web answers come from DuckDuckGo and can be out of date. When a search fails, the assistant says it cannot reach the web.';
+  'Web answers come from DuckDuckGo and can be out of date. Some sites block web search, so if a search fails, try other words.';
 
 const FUNCTIONS_TEXT = {
   chat: 'Clear the default Functions field and enter [].',
@@ -174,7 +177,7 @@ export function buildSteps(state) {
       text: 'In the Prompt Template, delete these two lines from the default template.',
       blocks: [
         { label: 'Delete these two lines', code: DELETE_LINES },
-        ...(mode.control ? [] : [{ label: 'Then add these lines at the end', code: CHAT_LINES }]),
+        ...(mode.control ? [] : [{ label: 'Then add these lines at the end', code: mode.search ? `${CHAT_LINES}\n${SEARCH_LINE}` : CHAT_LINES }]),
       ],
     },
     {

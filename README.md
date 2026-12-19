@@ -52,7 +52,7 @@ You can configure the server to work in one of these four modes:
 
 Web search is optional and off by default. It uses
 [apfel-mcp](https://github.com/Arthur-Ficial/apfel-mcp) (DuckDuckGo), which
-`apfel-home-assistant web-search on` installs.
+`apfel-home-assistant web-search on` installs. Some sites block web search.
 
 > [!NOTE]
 > When web search is on, search queries leave your Mac.
