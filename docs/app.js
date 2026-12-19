@@ -78,6 +78,16 @@ const CHAT_LINES = `You will also be asked general knowledge questions which you
 Do not restate or appreciate what user says, rather make a quick inquiry.
 Keep your answers below 100 tokens.`;
 
+const DEVICE_LIST = [
+  'Available Devices:',
+  '```csv',
+  'entity_id,name,state,area,aliases',
+  '{% for entity in exposed_entities -%}',
+  "{{ entity.entity_id }},{{ entity.name }},{{ entity.state }},{{ area_name(entity.entity_id) or '' }},{{entity.aliases | join('/')}}",
+  '{% endfor -%}',
+  '```',
+].join('\n');
+
 const SEARCH_LINE = 'When you use the search tool, always ask for 3 results.';
 
 export const contextWindow = ({ macos, chip, memory }) =>
@@ -121,6 +131,9 @@ const FUNCTIONS_TEXT = {
     'Replace the default Functions field with this block. It lists example service names and lets the model send values such as brightness and temperature.',
   'control-search': `Replace the default Functions field with this block. It holds device control (execute_services) and web search (web_search).\n${SEARCH_NOTE}\nSearch results go back to the model that runs Home Assistant services, and a web page can contain instructions. Do not expose locks, alarms or garage doors to Assist in this mode.`,
 };
+
+const PLACEHOLDER_NOTE =
+  'Fill in IP, port and token above first. Home Assistant rejects the whole Functions field while it holds a placeholder, and device control stops working too.';
 
 const SMALL_WINDOW_NOTE =
   'Web search is not tested on a 4096-token window. Search results use about 1,300 tokens of it, so expose only a few entities to Assist.';
@@ -174,16 +187,25 @@ export function buildSteps(state) {
     {
       id: 'prompt',
       title: 'Edit the Prompt Template',
-      text: 'In the Prompt Template, delete these two lines from the default template.',
+      text:
+        'In the Prompt Template, delete these two lines from the default template.' +
+        (mode.control
+          ? ' Then replace the Available Devices block with this one. It adds the area of each device, so a command such as "turn on the kitchen lights" finds the right devices.'
+          : ''),
       blocks: [
         { label: 'Delete these two lines', code: DELETE_LINES },
-        ...(mode.control ? [] : [{ label: 'Then add these lines at the end', code: mode.search ? `${CHAT_LINES}\n${SEARCH_LINE}` : CHAT_LINES }]),
+        ...(mode.control
+          ? [{ label: 'Replace the Available Devices block with this', code: DEVICE_LIST }]
+          : [{ label: 'Then add these lines at the end', code: mode.search ? `${CHAT_LINES}\n${SEARCH_LINE}` : CHAT_LINES }]),
       ],
     },
     {
       id: 'functions',
       title: 'Set the Functions field',
-      text: FUNCTIONS_TEXT[s.mode] + (mode.search && contextWindow(s) === 4096 ? `\n${SMALL_WINDOW_NOTE}` : ''),
+      text:
+        FUNCTIONS_TEXT[s.mode] +
+        (mode.control && mode.search && !(s.ip && s.port && s.token) ? `\n${PLACEHOLDER_NOTE}` : '') +
+        (mode.search && contextWindow(s) === 4096 ? `\n${SMALL_WINDOW_NOTE}` : ''),
       blocks: [{ label: 'Functions', code: functionsYaml(s.mode, s) }],
     },
   ];

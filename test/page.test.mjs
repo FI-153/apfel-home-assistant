@@ -144,3 +144,23 @@ test('Functions blocks avoid the YAML warning of the Home Assistant template fie
     }
   }
 });
+
+test('control modes swap in a device list with an area column', () => {
+  for (const mode of ['control', 'control-search']) {
+    const text = textOf(step(steps(mode), 'prompt'));
+    assert.match(text, /entity_id,name,state,area,aliases/);
+    assert.match(text, /area_name\(entity\.entity_id\) or ''/);
+  }
+  for (const mode of ['chat', 'chat-search']) {
+    assert.doesNotMatch(textOf(step(steps(mode), 'prompt')), /area_name/);
+  }
+});
+
+test('control-search warns while a Functions value is still a placeholder', () => {
+  const warn = /Fill in IP, port and token above first/;
+  for (const key of ['ip', 'port', 'token']) {
+    assert.match(textOf(step(steps('control-search', { [key]: '' }), 'functions')), warn);
+  }
+  assert.doesNotMatch(textOf(step(steps('control-search'), 'functions')), warn);
+  assert.doesNotMatch(textOf(step(steps('control', { ip: '' }), 'functions')), warn);
+});
