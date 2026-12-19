@@ -2,6 +2,8 @@
 set -euo pipefail
 
 CONF="${APFEL_HA_CONF:-$(brew --prefix)/etc/apfel-home-assistant.conf}"
+PAGE_URL="https://fi-153.github.io/apfel-home-assistant/"
+MCP_FORMULA="arthur-ficial/tap/apfel-mcp"
 
 usage() {
   cat <<EOF
@@ -11,6 +13,8 @@ Commands:
   setup           First-time configuration: pick a port, mint a token, print HA block.
   show-config     Print the Home Assistant integration block from the current config.
   rotate-token    Generate a new API token and print the new HA block.
+  web-search on|off
+                  Turn web search on or off (installs apfel-mcp when needed).
   --help, -h      Show this help.
 
 Config file: $CONF
@@ -61,6 +65,23 @@ After changing config, restart the service:
 EOF
 }
 
+# Last line wins, as when the launcher sources the conf.
+conf_value() {
+  awk -F= -v k="$1" '$1 == k { v = $2 } END { print v }' "$CONF"
+}
+
+set_conf_value() {
+  local key="$1" value="$2" tmp
+  tmp="$(mktemp)"
+  awk -v k="$key" -v v="$value" '
+    index($0, k "=") == 1 { print k "=" v; found = 1; next }
+    { print }
+    END { if (!found) print k "=" v }
+  ' "$CONF" > "$tmp"
+  chmod 0600 "$tmp"
+  mv "$tmp" "$CONF"
+}
+
 port_is_free() {
   local port="$1"
   ! lsof -iTCP:"$port" -sTCP:LISTEN -nP -t >/dev/null 2>&1
@@ -70,7 +91,7 @@ port_is_free() {
 # any parse hiccup yields no match, so grep -q returns non-zero ("not ours").
 port_is_ours() {
   local port="$1"
-  lsof -iTCP:"$port" -sTCP:LISTEN -nP 2>/dev/null | awk 'NR>1 {print $1}' | grep -q '^apfel'
+  grep -q '^apfel' < <(lsof -iTCP:"$port" -sTCP:LISTEN -nP 2>/dev/null | awk 'NR>1 {print $1}')
 }
 
 pick_port() {
@@ -94,7 +115,7 @@ cmd_setup() {
 
   if [[ -f "$CONF" ]]; then
     local existing_token
-    existing_token="$(awk -F= '/^TOKEN=/{print $2}' "$CONF")"
+    existing_token="$(conf_value TOKEN)"
     if [[ -n "$existing_token" && $force -ne 1 ]]; then
       echo "apfel-home-assistant: $CONF already has a token." >&2
       echo "Use 'apfel-home-assistant show-config' to view it," >&2
@@ -103,10 +124,11 @@ cmd_setup() {
     fi
   fi
 
-  local existing_port="" existing_host=""
+  local existing_port="" existing_host="" existing_web_search=""
   if [[ -f "$CONF" ]]; then
-    existing_port="$(awk -F= '/^PORT=/{print $2}' "$CONF")"
-    existing_host="$(awk -F= '/^HOST=/{print $2}' "$CONF")"
+    existing_port="$(conf_value PORT)"
+    existing_host="$(conf_value HOST)"
+    existing_web_search="$(conf_value WEB_SEARCH)"
   fi
 
   local port=""
@@ -139,6 +161,9 @@ HOST=$host
 PORT=$port
 TOKEN=$token
 EOF
+  if [[ -n "$existing_web_search" ]]; then
+    echo "WEB_SEARCH=$existing_web_search" >> "$CONF"
+  fi
   chmod 0600 "$CONF"
 
   local lan_ip
@@ -164,14 +189,7 @@ cmd_rotate_token() {
   local new_token
   new_token="$(openssl rand -hex 32)"
 
-  local tmp
-  tmp="$(mktemp)"
-  awk -v t="$new_token" '
-    /^TOKEN=/ { print "TOKEN=" t; next }
-    { print }
-  ' "$CONF" > "$tmp"
-  chmod 0600 "$tmp"
-  mv "$tmp" "$CONF"
+  set_conf_value TOKEN "$new_token"
 
   echo "→ Token rotated. New config:"
   echo
@@ -179,6 +197,50 @@ cmd_rotate_token() {
   echo
   echo "Restart the service to pick up the new token:"
   echo "  brew services restart apfel-home-assistant"
+  if [[ "$(conf_value WEB_SEARCH)" = 1 ]]; then
+    echo
+    echo "Web search is on: put the new token in the web_search function in Home Assistant too."
+  fi
+}
+
+cmd_web_search() {
+  case "${1:-}" in
+    on|off) ;;
+    *) echo "usage: apfel-home-assistant web-search on|off" >&2; return 2 ;;
+  esac
+  require_conf
+  if [[ -z "$(conf_value TOKEN)" ]]; then
+    echo "apfel-home-assistant: no token in $CONF. Run: apfel-home-assistant setup" >&2
+    return 1
+  fi
+
+  if [[ "$1" = off ]]; then
+    set_conf_value WEB_SEARCH 0
+    brew services restart apfel-home-assistant
+    echo "→ Web search is off. Remove the web_search function from Home Assistant if you added it."
+    echo "  To remove apfel-mcp too: brew uninstall apfel-mcp"
+    return 0
+  fi
+
+  if ! command -v apfel-mcp-search-and-fetch >/dev/null 2>&1; then
+    echo "→ Installing $MCP_FORMULA..."
+    if ! brew install "$MCP_FORMULA"; then
+      echo "apfel-home-assistant: could not install $MCP_FORMULA." >&2
+      echo "If Homebrew refused an untrusted tap, run:" >&2
+      echo "  brew trust --formula $MCP_FORMULA" >&2
+      echo "Then run again: apfel-home-assistant web-search on" >&2
+      return 1
+    fi
+  fi
+  set_conf_value WEB_SEARCH 1
+  brew services restart apfel-home-assistant
+  cat <<EOF
+→ Web search is on.
+
+To use it with device control, add the web_search function in Home Assistant.
+Get it from the configuration page:
+  $PAGE_URL
+EOF
 }
 
 cmd="${1:-}"
@@ -186,6 +248,7 @@ case "$cmd" in
   setup)        shift; cmd_setup "$@" ;;
   show-config)  shift; cmd_show_config "$@" ;;
   rotate-token) shift; cmd_rotate_token "$@" ;;
+  web-search)   shift; cmd_web_search "$@" ;;
   -h|--help|"") usage; exit 0 ;;
   *)            echo "unknown command: $cmd" >&2; usage >&2; exit 2 ;;
 esac

@@ -18,11 +18,13 @@ user-facing CLI:
 - `apfel-home-assistant setup` — pick a free port, mint a token, write the conf, print the HA block.
 - `apfel-home-assistant show-config` — reprint the Home Assistant integration block.
 - `apfel-home-assistant rotate-token` — mint a fresh API token.
+- `apfel-home-assistant web-search on|off` — set `WEB_SEARCH` in the conf and restart the service.
+  `on` runs `brew install arthur-ficial/tap/apfel-mcp` when `apfel-mcp-search-and-fetch` is missing.
 
 The `Makefile` wraps the dev/release chores:
 
 - `make help` — list targets (default).
-- `make test` — run `test/smoke.sh` against the working tree.
+- `make test` — run `test/smoke.sh` and the page tests (`node --test test/*.test.mjs`) against the working tree.
 - `make tarball` — build `dist/apfel-home-assistant-<version>.tar.gz` from HEAD.
 - `make sha256` — print the tarball's sha256 (builds it first).
 - `make clean` — remove `dist/`.
@@ -37,10 +39,15 @@ brew install apfel-home-assistant
 ### Testing
 
 `make test` runs `test/smoke.sh` — an end-to-end check of the CLI and launcher (setup, refuse
-overwrite, `--force`, show-config, rotate-token, launcher rejects missing conf). It needs neither
-Homebrew nor apfel: it uses `APFEL_HA_CONF` to point at a temp conf and stops at the point the
-launcher would `exec apfel`. CI runs the same script via `.github/workflows/test.yml` on pushes to
+overwrite, `--force`, show-config, rotate-token, web-search on/off, launcher web search switch,
+launcher rejects missing conf). It needs neither Homebrew nor apfel: it uses `APFEL_HA_CONF` to point
+at a temp conf, puts `brew`/`apfel`/`apfel-mcp-search-and-fetch` stubs first on `PATH`, and stops at
+the point the launcher would `exec apfel`. CI runs the same script via `.github/workflows/test.yml` on pushes to
 `develop`/`main` and on pull requests, and again inside the release pipeline before publishing.
+
+`test/page.test.mjs` (Node's built-in test runner, no dependencies) tests the logic of the
+configuration page in `docs/app.js`: context window, threshold, mode fallback on macOS 26, and the
+generated steps and Functions YAML.
 
 ### Linting
 
@@ -69,10 +76,18 @@ The wrapper is a thin layer between `brew services` and apfel:
    `service do` block, with `APFEL_HA_CONF` and `PATH` set).
 3. The launcher sources the conf, exports `APFEL_HOST` / `APFEL_PORT` / `APFEL_TOKEN`, and
    `exec`s `apfel --serve --permissive`, exposing the OpenAI-compatible endpoint on the configured
-   host/port.
+   host/port. When the conf has `WEB_SEARCH=1` and `apfel-mcp-search-and-fetch` is on `PATH`, it also
+   exports `APFEL_MCP` (that path) and `APFEL_MCP_TIMEOUT=30`. apfel then adds the search tool to every
+   request that carries no tools of its own, so web search is opt-in on the Mac, not in Home Assistant.
 4. Home Assistant talks to that endpoint through the **Extended OpenAI Conversation** integration
    (Base URL `http://<mac-ip>:<port>/v1`, the minted token as API key, model
    `apple-foundationmodel`).
+
+The configuration page (`docs/index.html` + `docs/app.js`, served by GitHub Pages from `main` `/docs`
+at https://fi-153.github.io/apfel-home-assistant/) turns the user's Mac and one of 4 modes (chat,
+chat + search, chat + control, chat + control + search) into install steps and copy-paste blocks. It
+is static, with no network calls and no build step, and it is the **only copy** of the Extended
+OpenAI Conversation prompt and Functions YAML. The README links to it.
 
 Distribution is a Homebrew formula rendered from `packaging/formula.rb.template` (it declares
 `apfel` as a dependency and installs the CLI, launcher, and a `brew services` definition). Releases
